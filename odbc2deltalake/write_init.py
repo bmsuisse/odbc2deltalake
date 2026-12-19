@@ -126,6 +126,23 @@ class WriteConfig:
     retry_on: tuple[type[BaseException], ...] = (Exception,)
     """Exception types that trigger a retry. Narrow it (eg to your driver's OperationalError) to skip permanent ones"""
 
+    vacuum_delta_load: bool = True
+    """Vacuum helper tables after a write. Disable to schedule maintenance separately."""
+
+
+def vacuum_delta_load(source: DataSourceReader, destination: Destination) -> None:
+    """Vacuum existing helper tables under the load destination using default retention."""
+    helpers = destination / "delta_load"
+    for name in (
+        DBDeltaPathConfigs.LATEST_PK_VERSION,
+        DBDeltaPathConfigs.DELTA_1_NAME,
+        DBDeltaPathConfigs.DELTA_2_NAME,
+        DBDeltaPathConfigs.PRIMARY_KEYS_TS,
+    ):
+        table = helpers / name
+        if source.local_delta_table_exists(table):
+            source.get_local_delta_ops(table).vacuum()
+
 
 @dataclass(frozen=True)
 class WriteConfigAndInfos:
@@ -137,6 +154,10 @@ class WriteConfigAndInfos:
     source: DataSourceReader
     table_or_query: Union[ex.Query, tuple[str, str], str]
     logger: DeltaLogger
+
+    def vacuum_delta_load(self) -> None:
+        """Vacuum helper tables without running a load, regardless of the automatic setting."""
+        vacuum_delta_load(self.source, self.destination)
 
     def execute(self) -> LoadResult:
         from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential

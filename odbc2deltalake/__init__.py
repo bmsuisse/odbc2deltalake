@@ -10,6 +10,7 @@ from odbc2deltalake.write_init import (
     WriteConfig,
     WriteConfigAndInfos,
     make_writer,
+    vacuum_delta_load,
 )
 
 __all__ = [
@@ -20,6 +21,7 @@ __all__ = [
     "WriteConfig",
     "WriteConfigAndInfos",
     "make_writer",
+    "vacuum_delta_load",
     "write_db_to_delta",
 ]
 

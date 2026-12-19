@@ -150,11 +150,6 @@ def _get_cols_select(
     )
 
 
-def _vacuum(source: DataSourceReader, dest: Destination) -> None:
-    if source.local_delta_table_exists(dest):
-        source.get_local_delta_ops(dest).vacuum()
-
-
 def _transform_dt(dt: dict, dialect_src: str, dialect_trg: str) -> dict:
     dt["data_type_src"] = dt["data_type"].sql(dialect_src)
     dt["data_type"] = dt["data_type"].sql(dialect_trg)
@@ -234,12 +229,8 @@ def exec_write_db_to_delta(infos: WriteConfigAndInfos) -> LoadResult:
                     simple_check=write_config.load_mode == "simple_delta_check",
                 )
         lock_file_path.remove()
-        if isinstance(load_result, NoLoadResult):
-            return load_result  # nothing written, nothing to vacuum
-        _vacuum(source, destination / "delta_load" / DBDeltaPathConfigs.LATEST_PK_VERSION)
-        _vacuum(source, destination / "delta_load" / DBDeltaPathConfigs.DELTA_1_NAME)
-        _vacuum(source, destination / "delta_load" / DBDeltaPathConfigs.DELTA_2_NAME)
-        _vacuum(source, destination / "delta_load" / DBDeltaPathConfigs.PRIMARY_KEYS_TS)
+        if write_config.vacuum_delta_load and not isinstance(load_result, NoLoadResult):
+            infos.vacuum_delta_load()
         return load_result
     except Exception as e:
         # primary_keys_ts is written before the changed rows are loaded. Left behind, the next run's "no updates"

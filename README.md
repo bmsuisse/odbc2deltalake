@@ -83,6 +83,25 @@ writer.execute() # really do it
 
 ```
 
+#### Scheduling helper table maintenance
+
+By default, a load that writes data vacuums the existing tables under `delta_load/`.
+To run maintenance on a separate schedule, disable automatic vacuum for the load.
+
+```python
+from odbc2deltalake import WriteConfig, make_writer, vacuum_delta_load
+
+config = WriteConfig(vacuum_delta_load=False)
+writer = make_writer(reader, ("dbo", "user"), destination, config)
+writer.execute()
+```
+
+In a maintenance job, call `vacuum_delta_load(reader, destination)` with the same
+reader and destination objects or their equivalents. Pass the table's root destination,
+without appending `delta_load/`. If you already have a writer, call
+`writer.vacuum_delta_load()` instead. Both calls use the backend's default retention,
+skip missing helper tables and leave the main Delta table untouched.
+
 #### Configuration
 
 See class WriteConfig, of which you can pass an instance to `write_db_to_delta`
