@@ -47,10 +47,10 @@ def test_manual_vacuum_skips_missing_tables(tmp_path: Path) -> None:
     assert not (tmp_path / "meta").exists()
 
 
-def test_automatic_retention_days(tmp_path: Path) -> None:
+def test_automatic_retention_hours(tmp_path: Path) -> None:
     source = Mock()
     source.local_delta_table_exists.return_value = True
-    config = WriteConfig(load_mode="overwrite", retention_days=14)
+    config = WriteConfig(load_mode="overwrite", retention_hours=336)
     writer = WriteConfigAndInfos([], [], None, config, FileSystemDestination(tmp_path), source, "t", Mock())
     with patch("odbc2deltalake.db_to_delta.do_full_load", return_value=FullLoadResult()):
         writer.execute()
@@ -59,15 +59,15 @@ def test_automatic_retention_days(tmp_path: Path) -> None:
     assert all(c.kwargs == {"retention_hours": 336} for c in calls)
 
 
-def test_manual_retention_days(tmp_path: Path) -> None:
+def test_manual_retention_hours(tmp_path: Path) -> None:
     from odbc2deltalake import vacuum_delta_load
 
     source = Mock()
     dest = FileSystemDestination(tmp_path)
     writer = WriteConfigAndInfos([], [], None, WriteConfig(vacuum_delta_load=False), dest, source, "t", Mock())
-    writer.vacuum_delta_load(retention_days=10)
-    source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=240)
-    vacuum_delta_load(source, dest, retention_days=21)
+    writer.vacuum_delta_load(retention_hours=241)
+    source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=241)
+    vacuum_delta_load(source, dest, retention_hours=504)
     source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=504)
     with pytest.raises(ValueError):
-        vacuum_delta_load(source, dest, retention_days=-1)
+        vacuum_delta_load(source, dest, retention_hours=-1)
