@@ -129,23 +129,23 @@ class WriteConfig:
     vacuum_delta_load: bool = True
     """Vacuum helper tables after a write. Disable to schedule maintenance separately."""
 
-    retention_days: Union[int, None] = None
-    """Helper table vacuum retention in days. None uses the backend default."""
+    retention_hours: Union[int, None] = None
+    """Helper table vacuum retention in hours. None uses the backend default."""
 
     def __post_init__(self) -> None:
-        _validate_retention(self.retention_days)
+        _validate_retention(self.retention_hours)
 
 
-def _validate_retention(days: Union[int, None]) -> None:
-    if days is not None and (type(days) is not int or days < 0):
-        raise ValueError("retention_days must be a non-negative integer or None")
+def _validate_retention(hours: Union[int, None]) -> None:
+    if hours is not None and (type(hours) is not int or hours < 0):
+        raise ValueError("retention_hours must be a non-negative integer or None")
 
 
 def vacuum_delta_load(
-    source: DataSourceReader, destination: Destination, *, retention_days: Union[int, None] = None
+    source: DataSourceReader, destination: Destination, *, retention_hours: Union[int, None] = None
 ) -> None:
     """Vacuum existing helper tables. None uses the backend's default retention."""
-    _validate_retention(retention_days)
+    _validate_retention(retention_hours)
     helpers = destination / "delta_load"
     for name in (
         DBDeltaPathConfigs.LATEST_PK_VERSION,
@@ -156,10 +156,10 @@ def vacuum_delta_load(
         table = helpers / name
         if source.local_delta_table_exists(table):
             ops = source.get_local_delta_ops(table)
-            if retention_days is None:
+            if retention_hours is None:
                 ops.vacuum()
             else:
-                ops.vacuum(retention_hours=retention_days * 24)
+                ops.vacuum(retention_hours=retention_hours)
 
 
 @dataclass(frozen=True)
@@ -173,10 +173,10 @@ class WriteConfigAndInfos:
     table_or_query: Union[ex.Query, tuple[str, str], str]
     logger: DeltaLogger
 
-    def vacuum_delta_load(self, *, retention_days: Union[int, None] = None) -> None:
+    def vacuum_delta_load(self, *, retention_hours: Union[int, None] = None) -> None:
         """Vacuum helper tables without running a load, regardless of the automatic setting."""
-        days = self.write_config.retention_days if retention_days is None else retention_days
-        vacuum_delta_load(self.source, self.destination, retention_days=days)
+        hours = self.write_config.retention_hours if retention_hours is None else retention_hours
+        vacuum_delta_load(self.source, self.destination, retention_hours=hours)
 
     def execute(self) -> LoadResult:
         from tenacity import Retrying, retry_if_exception_type, stop_after_attempt, wait_exponential

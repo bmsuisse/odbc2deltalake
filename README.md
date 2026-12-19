@@ -102,11 +102,11 @@ without appending `delta_load/`. If you already have a writer, call
 `writer.vacuum_delta_load()` instead. Both calls skip missing helper tables
 and leave the main Delta table untouched.
 
-Set `WriteConfig(retention_days=14)` to request 14 days of file retention during helper
+Set `WriteConfig(retention_hours=336)` to request 14 days of file retention during helper
 table vacuum. The default is `None`, which uses the backend's retention policy.
 The writer uses its configured value unless you override it with
-`writer.vacuum_delta_load(retention_days=21)`. The standalone function accepts
-`vacuum_delta_load(reader, destination, retention_days=21)` too. Backend minimum
+`writer.vacuum_delta_load(retention_hours=504)`. The standalone function accepts
+`vacuum_delta_load(reader, destination, retention_hours=504)` too. Backend minimum
 retention checks still apply.
 
 #### Configuration
