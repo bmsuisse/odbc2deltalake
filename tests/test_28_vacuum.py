@@ -71,3 +71,13 @@ def test_manual_retention_hours(tmp_path: Path) -> None:
     source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=504)
     with pytest.raises(ValueError):
         vacuum_delta_load(source, dest, retention_hours=-1)
+
+
+def test_manual_override_does_not_change_configured_retention(tmp_path: Path) -> None:
+    source = Mock()
+    config = WriteConfig(vacuum_delta_load=False, retention_hours=336)
+    writer = WriteConfigAndInfos([], [], None, config, FileSystemDestination(tmp_path), source, "t", Mock())
+    writer.vacuum_delta_load(retention_hours=241)
+    source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=241)
+    writer.vacuum_delta_load()
+    source.get_local_delta_ops.return_value.vacuum.assert_called_with(retention_hours=336)
