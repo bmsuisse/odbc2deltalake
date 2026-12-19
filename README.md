@@ -96,8 +96,8 @@ writer = make_writer(reader, ("dbo", "user"), destination, config)
 writer.execute()
 ```
 
-In a maintenance job, call `vacuum_delta_load(reader, destination)` with the same
-reader and destination objects or their equivalents. Pass the table's root destination,
+In a maintenance job, call `vacuum_delta_load(reader, destination)` with a
+`DataSourceReader` and a `Destination` object. Pass the table's root destination,
 without appending `delta_load/`. If you already have a writer, call
 `writer.vacuum_delta_load()` instead. Both calls use the backend's default retention,
 skip missing helper tables and leave the main Delta table untouched.
